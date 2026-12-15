@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>여행 D-day</title>
+<style>
+@font-face { font-family: 'Paperlogy'; src: url('https://cdn.jsdelivr.net/gh/Freesentation/paperlogy@main/woff2/Paperlogy-4Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Paperlogy'; src: url('https://cdn.jsdelivr.net/gh/Freesentation/paperlogy@main/woff2/Paperlogy-6SemiBold.woff2') format('woff2'); font-weight: 600; font-display: swap; }
+@font-face { font-family: 'Paperlogy'; src: url('https://cdn.jsdelivr.net/gh/Freesentation/paperlogy@main/woff2/Paperlogy-8ExtraBold.woff2') format('woff2'); font-weight: 800; font-display: swap; }
+@font-face { font-family: 'Odaesan'; src: local('KNPS오대산체'), local('KNPSOdaesan'), local('KnpsOdaesan'), local('KNPSOdaesan-Regular'), local('KNPS Odaesan'); }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: transparent; }
+body { padding: 6px; font-family: 'Paperlogy', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; color: #3E5770; }
+.wrap { container-type: inline-size; max-width: 680px; margin: 0 auto; }
+
+/* 메모지 그림(memo.png)에서 카드 부분만 잘라 배경으로 씀 */
+.memo { position: relative; width: 100cqw; height: 80.08cqw;
+  background: url('memo.png') no-repeat; background-size: 145.68cqw auto; background-position: -22.797cqw -31.655cqw; }
+/* 그림 속 체크박스를 메모지 색으로 덮어서 숨김 */
+.cover { position: absolute; left: 7.2cqw; top: 28.3cqw; width: 6.8cqw; height: 43cqw; background: #F6FBFF; }
+
+/* memo.png가 없을 때: 같은 모양의 메모지를 직접 그림 */
+.memo.noimg { background: none; }
+.memo.noimg::before { content: ""; position: absolute; left: 0; right: 0; top: 13.5cqw; bottom: 0;
+  background: #E3F1FC; border: 0.6cqw dashed #85B8E0; border-radius: 5cqw; }
+.memo.noimg::after { content: ""; position: absolute; left: 3.9cqw; right: 3.9cqw; top: 16.4cqw; bottom: 3.9cqw; border-radius: 4.5cqw; background: #F6FBFF; }
+
+.content { position: absolute; left: 9cqw; right: 9cqw; top: 25cqw; bottom: 7cqw; z-index: 1; display: flex; gap: 6cqw; }
+.hero { flex: 0 0 38cqw; display: flex; flex-direction: column; justify-content: center; }
+.label { font-family: 'Odaesan', 'Paperlogy', sans-serif; font-size: 4.4cqw; color: #6F93B5; }
+.big { font-weight: 800; font-size: 15cqw; line-height: 1.05; letter-spacing: -0.3cqw; color: #3E5770; margin-top: 1cqw; }
+.big.word { font-size: 9cqw; }
+.date { font-size: 3.6cqw; color: #6F93B5; margin-top: 1.6cqw; }
+.list { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+.head { font-family: 'Odaesan', 'Paperlogy', sans-serif; font-size: 3.6cqw; color: #6F93B5; margin-bottom: 1.2cqw; }
+.row { display: flex; align-items: center; gap: 2cqw; padding: 2cqw 0; border-bottom: 0.3cqw solid #DCE8F5; }
+.row:last-child { border-bottom: 0; }
+.row .name { font-weight: 600; font-size: 3.6cqw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .when { font-size: 2.8cqw; color: #8AA6C0; margin-top: 0.4cqw; }
+.row .d { margin-left: auto; font-weight: 800; font-size: 4cqw; white-space: nowrap; color: #5B8FC2; }
+.row .d.tbd { color: #A9C2D8; font-weight: 600; }
+.empty { font-size: 3.2cqw; color: #8AA6C0; }
+
+/* 편집 버튼과 편집 창 */
+.editbtn { position: absolute; right: 6.5cqw; top: 70.5cqw; z-index: 2; width: 6cqw; height: 6cqw; min-width: 28px; min-height: 28px; border-radius: 50%;
+  border: 0.3cqw solid #85B8E080; background: #FFFFFFB0; color: #5B8FC2; font-size: clamp(12px, 3cqw, 18px); cursor: pointer; display: grid; place-items: center; }
+.editbtn:hover { background: #fff; }
+.editor { position: absolute; left: 4.5cqw; right: 4.5cqw; top: 17.5cqw; bottom: 3.9cqw; z-index: 3; background: #F6FBFF; border-radius: 4.5cqw;
+  padding: 3cqw 4cqw; display: none; flex-direction: column; gap: 8px; font-size: clamp(12px, 3cqw, 15px); }
+.editor.open { display: flex; }
+.editor h3 { font-family: 'Odaesan', 'Paperlogy', sans-serif; font-weight: 400; font-size: clamp(14px, 3.6cqw, 18px); color: #3E5770; }
+.trips { flex: 1 1 auto; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 2px; }
+.trip { background: #fff; border: 1px solid #DCE8F5; border-radius: 12px; padding: 8px 10px; display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.trip input[type=text] { flex: 1 1 140px; min-width: 0; }
+.trip input { font: inherit; color: #3E5770; border: 1px solid #DCE8F5; border-radius: 8px; padding: 5px 8px; background: #F6FBFF; }
+.trip input:focus { outline: 2px solid #85B8E0; outline-offset: -1px; }
+.trip label { display: flex; align-items: center; gap: 4px; color: #6F93B5; white-space: nowrap; }
+.trip .del { margin-left: auto; border: 0; background: none; color: #A9C2D8; font-size: 1.2em; cursor: pointer; padding: 0 4px; }
+.trip .del:hover { color: #E08A9A; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.bar button { font: inherit; border-radius: 99px; padding: 6px 14px; cursor: pointer; border: 1px solid #85B8E0; background: #fff; color: #5B8FC2; }
+.bar .primary { background: #5B8FC2; border-color: #5B8FC2; color: #fff; font-weight: 600; }
+.bar .spacer { flex: 1; }
+.toast { color: #5B8FC2; font-size: 0.9em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="memo" id="memo">
+    <div class="cover" id="cover"></div>
+    <div class="content">
+      <div class="hero">
+        <div class="label" id="label"></div>
+        <div class="big" id="big"></div>
+        <div class="date" id="date"></div>
+      </div>
+      <div class="list" id="list"></div>
+    </div>
+    <button class="editbtn" id="editbtn" type="button" aria-label="여행 편집">✏️</button>
+    <div class="editor" id="editor">
+      <h3>여행 편집</h3>
+      <div class="trips" id="trips"></div>
+      <div class="bar">
+        <button type="button" id="add">+ 여행 추가</button>
+        <button type="button" id="copy">🔗 링크 복사</button>
+        <span class="toast" id="toast"></span>
+        <span class="spacer"></span>
+        <button type="button" id="cancel">취소</button>
+        <button type="button" class="primary" id="save">저장</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+// 처음 기본값. 위젯의 ✏️ 버튼으로 편집하면 그 내용이 우선이야
+const DEFAULT = [
+  { name: "핀란드", start: "2026-12-29", end: "2027-01-08" },
+  { name: "도쿄", month: "2027-02" },
+  { name: "안필드 직관", start: "2027-04-30", end: "2027-05-07" },
+];
+const KEY = "memo-dday-trips", SEEN = "memo-dday-urlseen";
+const enc = o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/=+$/, "");
+const dec = s => JSON.parse(decodeURIComponent(escape(atob(s))));
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+function loadTrips() {
+  const fromUrl = new URLSearchParams(location.search).get("t");
+  // 링크에 담긴 여행이 새로 바뀌었으면 그걸 쓰고, 아니면 이 기기에서 편집한 걸 씀
+  if (fromUrl && store.get(SEEN) !== fromUrl) { try { const t = dec(fromUrl); store.set(SEEN, fromUrl); store.set(KEY, JSON.stringify(t)); return t; } catch (e) {} }
+  try { const t = JSON.parse(store.get(KEY)); if (Array.isArray(t)) return t; } catch (e) {}
+  if (fromUrl) { try { return dec(fromUrl); } catch (e) {} }
+  return DEFAULT;
+}
+let TRIPS = loadTrips();
+const ymd = s => s.split("-").map(Number);
+const DAY = 86400000, dayAt = (y, m, d) => Date.UTC(y, m - 1, d) / DAY;
+const todaySeoul = () => { const p = {}; for (const { type, value } of new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Seoul", year: "numeric", month: "numeric", day: "numeric" }).formatToParts(new Date())) p[type] = +value; return dayAt(p.year, p.month, p.day); };
+const fmt = (day, o) => new Intl.DateTimeFormat("ko-KR", { timeZone: "UTC", ...o }).format(new Date(day * DAY));
+
+const img = new Image();
+img.onerror = () => { document.getElementById("memo").classList.add("noimg"); document.getElementById("cover").style.display = "none"; };
+img.src = "memo.png";
+
+function render() {
+  const today = todaySeoul();
+  const list = TRIPS.filter(t => t.name && (t.start || t.month)).map(t => {
+    if (t.start) { const s = dayAt(...ymd(t.start)), e = t.end ? Math.max(dayAt(...ymd(t.end)), s) : s; return { ...t, s, e, n: s - today, on: today >= s && today <= e, dated: true }; }
+    const [y, m] = ymd(t.month); return { ...t, y, m, s: dayAt(y, m, 1), e: dayAt(y, m + 1, 0), dated: false };
+  }).filter(t => t.e >= today).sort((a, b) => a.s - b.s);
+  const dText = t => !t.dated ? "미정" : t.on ? "여행 중" : t.n === 0 ? "D-Day" : "D-" + t.n;
+  const when = t => t.dated ? fmt(t.s, { month: "long", day: "numeric", weekday: "short" }) : t.m + "월 · 날짜 미정";
+  const next = list[0], big = document.getElementById("big");
+  if (!next) {
+    document.getElementById("label").textContent = "다음 여행";
+    big.textContent = "계획 중"; big.classList.add("word");
+    document.getElementById("date").textContent = "새 여행을 기다려요";
+  } else {
+    document.getElementById("label").textContent = next.on ? next.name + " 여행" : next.dated ? next.name + "까지" : next.name;
+    big.textContent = next.on ? "여행 중" : next.dated ? dText(next) : next.m + "월";
+    big.classList.toggle("word", !next.dated || next.on);
+    document.getElementById("date").textContent = next.on ? fmt(next.e, { month: "long", day: "numeric" }) + "까지" : when(next);
+  }
+  const rest = list.slice(1, 4);
+  document.getElementById("list").innerHTML = `<div class="head">다음 여행</div>` + (rest.length ? rest.map(t => `
+    <div class="row"><div style="min-width:0"><div class="name">${t.name}</div><div class="when">${when(t)}</div></div>
+      <span class="d ${t.dated ? "" : "tbd"}">${dText(t)}</span></div>`).join("") : `<div class="empty">다음 여행이 정해지면 여기에 떠요</div>`);
+}
+
+// ---------- 편집 ----------
+const editor = document.getElementById("editor"), tripsBox = document.getElementById("trips"), toast = document.getElementById("toast");
+let draft = [];
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function drawDraft() {
+  tripsBox.innerHTML = "";
+  draft.forEach((t, i) => {
+    const tbd = !t.start && !!t.month;
+    const el = document.createElement("div"); el.className = "trip";
+    el.innerHTML = `<input type="text" placeholder="여행지 (예: 오사카)" value="${esc(t.name)}" maxlength="20" data-k="name">
+      <label><input type="checkbox" data-k="tbd" ${tbd ? "checked" : ""}> 날짜 미정</label>
+      <button type="button" class="del" aria-label="삭제">✕</button>
+      ${tbd ? `<label>달 <input type="month" value="${esc(t.month)}" data-k="month"></label>`
+            : `<label>출발 <input type="date" value="${esc(t.start)}" data-k="start"></label><label>도착 <input type="date" value="${esc(t.end)}" data-k="end"></label>`}`;
+    el.querySelectorAll("input").forEach(inp => inp.oninput = inp.onchange = () => {
+      const k = inp.dataset.k;
+      if (k === "tbd") { if (inp.checked) { draft[i] = { name: draft[i].name, month: (draft[i].start || "").slice(0, 7) }; } else { draft[i] = { name: draft[i].name, start: draft[i].month ? draft[i].month + "-01" : "", end: "" }; } drawDraft(); return; }
+      draft[i][k] = inp.value;
+    });
+    el.querySelector(".del").onclick = () => { draft.splice(i, 1); drawDraft(); };
+    tripsBox.append(el);
+  });
+}
+document.getElementById("editbtn").onclick = () => { draft = JSON.parse(JSON.stringify(TRIPS)); toast.textContent = ""; drawDraft(); editor.classList.add("open"); };
+document.getElementById("cancel").onclick = () => editor.classList.remove("open");
+document.getElementById("add").onclick = () => { draft.push({ name: "", start: "", end: "" }); drawDraft(); tripsBox.scrollTop = tripsBox.scrollHeight; };
+document.getElementById("save").onclick = () => {
+  TRIPS = draft.filter(t => t.name.trim() && (t.start || t.month)).map(t => ({ ...t, name: t.name.trim() }));
+  store.set(KEY, JSON.stringify(TRIPS)); editor.classList.remove("open"); render();
+};
+document.getElementById("copy").onclick = async () => {
+  const keep = draft.filter(t => t.name.trim() && (t.start || t.month));
+  const url = location.origin + location.pathname + "?t=" + enc(keep);
+  try { await navigator.clipboard.writeText(url); toast.textContent = "복사됐어! 노션 임베드 링크를 이걸로 바꿔줘"; }
+  catch (e) { window.prompt("이 링크를 복사해서 노션 임베드에 넣어줘", url); }
+};
+render();
+setInterval(render, 60 * 60 * 1000);
+</script>
+</body>
+</html>
