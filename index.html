@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>체크리스트</title>
+<style>
+@font-face { font-family: 'Paperlogy'; src: url('https://cdn.jsdelivr.net/gh/Freesentation/paperlogy@main/woff2/Paperlogy-4Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Paperlogy'; src: url('https://cdn.jsdelivr.net/gh/Freesentation/paperlogy@main/woff2/Paperlogy-6SemiBold.woff2') format('woff2'); font-weight: 600; font-display: swap; }
+@font-face { font-family: 'Odaesan'; src: local('KNPS오대산체'), local('KNPSOdaesan'), local('KnpsOdaesan'), local('KNPSOdaesan-Regular'), local('KNPS Odaesan'); }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: transparent; }
+body { padding: 6px; font-family: 'Odaesan', 'Paperlogy', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; }
+.wrap { container-type: inline-size; max-width: 640px; margin: 0 auto; }
+
+/* 메모지 그림(memo.png)에서 카드 부분만 잘라 배경으로 씀 */
+.memo { position: relative; width: 100cqw; height: 80.08cqw;
+  background: url('memo.png') no-repeat; background-size: 145.68cqw auto; background-position: -22.797cqw -31.655cqw; }
+
+/* memo.png가 없을 때: 같은 모양의 메모지를 직접 그림 */
+.memo.noimg { background: none; }
+.memo.noimg::before { content: ""; position: absolute; left: 0; right: 0; top: 13.5cqw; bottom: 0;
+  background: #E3F1FC; border: 0.6cqw dashed #85B8E0; border-radius: 5cqw; }
+.memo.noimg::after { content: ""; position: absolute; left: 3.9cqw; right: 3.9cqw; top: 16.4cqw; bottom: 3.9cqw;
+  border-radius: 4.5cqw; background-color: #F4F9FE;
+  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 7.74cqw, #DCE8F5 7.74cqw, #DCE8F5 8.138cqw);
+  background-position: 0 4.8cqw; background-size: 100% 48.83cqw; background-repeat: no-repeat; }
+
+.rows { position: absolute; inset: 0; z-index: 1; }
+.row { position: absolute; left: 7.6cqw; width: 85cqw; height: 7.42cqw; display: flex; align-items: center; gap: 2.2cqw; }
+.box { flex: 0 0 auto; width: 4.4cqw; height: 4.4cqw; border-radius: 50%; border: 0.5cqw solid #85B8E0; background: #FFFFFFB0;
+  display: grid; place-items: center; cursor: pointer; transition: background .15s, transform .15s; }
+.box svg { width: 70%; height: 70%; opacity: 0; transition: opacity .15s; }
+.row.done .box { background: #85B8E0; }
+.row.done .box svg { opacity: 1; }
+.box:active { transform: scale(.9); }
+.row.empty .box { opacity: .35; pointer-events: none; }
+.text { flex: 1 1 auto; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 3.7cqw; color: #3E5770; }
+.text::placeholder { color: #A9C2D8; }
+.row.done .text { color: #9DB3C8; text-decoration: line-through; text-decoration-color: #85B8E0; text-decoration-thickness: 0.3cqw; }
+.reset { position: absolute; right: 8cqw; top: 71cqw; z-index: 1; font: inherit; font-size: 2.8cqw; color: #6F93B5; background: transparent;
+  border: 0.3cqw solid #85B8E080; border-radius: 99px; padding: 0.6cqw 2.4cqw; cursor: pointer; }
+.reset:hover { background: #FFFFFF90; }
+.count { position: absolute; left: 8cqw; top: 71.6cqw; z-index: 1; font-size: 2.8cqw; color: #6F93B5; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="memo" id="memo">
+    <div class="rows" id="rows"></div>
+    <span class="count" id="count"></span>
+    <button class="reset" id="reset" type="button">↺ 체크 해제</button>
+  </div>
+</div>
+<script>
+// 주소 끝에 ?id=이름 을 붙이면 체크리스트를 여러 개 따로 쓸 수 있어 (예: ?id=packing)
+const ID = new URLSearchParams(location.search).get("id") || "main";
+const KEY = "memo-checklist:" + ID, N = 6;
+const START = [["여권 챙기기", false], ["환전하기", false], ["", false], ["", false], ["", false], ["", false]];
+const CHECK = '<svg viewBox="0 0 20 20"><path d="M4.5 10.5 L8.5 14 L15.5 6.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+let items;
+try { items = JSON.parse(localStorage.getItem(KEY)) || START; } catch (e) { items = START; }
+items = Array.from({ length: N }, (_, i) => items[i] || ["", false]);
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(items)); } catch (e) {} };
+
+// 메모지 그림이 없으면 직접 그린 메모지로
+const img = new Image();
+img.onerror = () => document.getElementById("memo").classList.add("noimg");
+img.src = "memo.png";
+
+const rows = document.getElementById("rows");
+function draw() {
+  rows.innerHTML = "";
+  items.forEach(([text, done], i) => {
+    const row = document.createElement("div");
+    row.className = "row" + (done && text ? " done" : "") + (text ? "" : " empty");
+    row.style.top = (21.45 + i * 8.138) + "cqw";
+    const box = document.createElement("button");
+    box.type = "button"; box.className = "box"; box.innerHTML = CHECK;
+    box.setAttribute("aria-label", (done ? "완료 취소: " : "완료: ") + text);
+    box.onclick = () => { items[i][1] = !items[i][1]; save(); draw(); };
+    const input = document.createElement("input");
+    input.className = "text"; input.value = text; input.maxLength = 40;
+    input.placeholder = text || i !== items.findIndex(x => !x[0]) ? "" : "+ 할 일 적기";
+    input.oninput = () => { items[i][0] = input.value; if (!input.value) items[i][1] = false; save(); row.classList.toggle("empty", !input.value); };
+    input.onchange = draw;
+    input.onkeydown = e => { if (e.key === "Enter") { input.blur(); const next = rows.querySelectorAll(".text")[i + 1]; if (next) next.focus(); } };
+    row.append(box, input);
+    rows.append(row);
+  });
+  const filled = items.filter(x => x[0]), doneN = filled.filter(x => x[1]).length;
+  document.getElementById("count").textContent = filled.length ? doneN + " / " + filled.length + " 완료" : "";
+}
+document.getElementById("reset").onclick = () => { items.forEach(x => x[1] = false); save(); draw(); };
+draw();
+</script>
+</body>
+</html>
