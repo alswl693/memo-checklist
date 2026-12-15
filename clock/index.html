@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>세계 시계 · 환율</title>
+<style>
+@font-face { font-family: 'Paperlogy'; src: url('https://cdn.jsdelivr.net/gh/Freesentation/paperlogy@main/woff2/Paperlogy-4Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Paperlogy'; src: url('https://cdn.jsdelivr.net/gh/Freesentation/paperlogy@main/woff2/Paperlogy-6SemiBold.woff2') format('woff2'); font-weight: 600; font-display: swap; }
+@font-face { font-family: 'Paperlogy'; src: url('https://cdn.jsdelivr.net/gh/Freesentation/paperlogy@main/woff2/Paperlogy-8ExtraBold.woff2') format('woff2'); font-weight: 800; font-display: swap; }
+@font-face { font-family: 'Odaesan'; src: local('KNPS오대산체'), local('KNPSOdaesan'), local('KnpsOdaesan'), local('KNPSOdaesan-Regular'), local('KNPS Odaesan'); }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: transparent; }
+body { padding: 6px; font-family: 'Paperlogy', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; color: #3E5770; }
+.card { background: #fff; padding-top: 30px !important; border: 2px dashed #85B8E0; border-radius: 22px; padding: 18px 20px; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 18px; }
+.top { position: relative; height: 0; }
+.top.has { height: clamp(70px, 17vw, 120px); }
+/* 캐릭터 그림(friends.png)의 흰 배경은 투명처럼 보이게 multiply로 겹침 */
+.friends { position: absolute; left: 50%; bottom: -26px; transform: translateX(-50%); width: min(300px, 58%); aspect-ratio: 1114 / 540;
+  background: url('friends.png') no-repeat; background-size: 107.6% auto; background-position: 58.8% 65.1%; mix-blend-mode: multiply; z-index: 2; pointer-events: none; display: none; }
+.top.has .friends { display: block; }
+.card { position: relative; }
+@media (max-width: 560px) { .card { grid-template-columns: 1fr; } }
+.box { min-width: 0; background: #F6FBFF; border-radius: 16px; padding: 14px 16px; }
+h2 { font-family: 'Odaesan', 'Paperlogy', sans-serif; font-weight: 400; font-size: 17px; color: #5B8FC2; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+.city { display: flex; align-items: baseline; gap: 10px; padding: 7px 0; border-bottom: 1px solid #E3EEF8; }
+.city:last-child { border-bottom: 0; }
+.city .name { font-weight: 600; font-size: 15px; width: 4.2em; }
+.city .time { font-weight: 800; font-size: 24px; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; }
+.city .sub { margin-left: auto; font-size: 12px; color: #8AA6C0; text-align: right; white-space: nowrap; }
+.city.home .time { color: #5B8FC2; }
+.tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+.tab { flex: 1; font: inherit; font-size: 14px; font-weight: 600; padding: 7px 0; border-radius: 99px; border: 1.5px solid #85B8E0; background: #fff; color: #5B8FC2; cursor: pointer; }
+.tab.on { background: #85B8E0; color: #fff; }
+.field { display: flex; align-items: center; gap: 8px; background: #fff; border: 1.5px solid #DCE8F5; border-radius: 12px; padding: 8px 12px; }
+.field:focus-within { border-color: #85B8E0; }
+.field input { flex: 1; width: 0; min-width: 0; border: 0; outline: 0; font: inherit; font-size: 22px; font-weight: 800; color: #3E5770; background: transparent; font-variant-numeric: tabular-nums; }
+.field .unit { font-weight: 600; color: #8AA6C0; white-space: nowrap; }
+.swap { text-align: center; color: #A9C2D8; font-size: 14px; margin: 4px 0; }
+.rate { margin-top: 10px; font-size: 13px; color: #6F93B5; }
+.rate small { display: block; color: #A9C2D8; font-size: 11px; margin-top: 2px; }
+</style>
+</head>
+<body>
+<div class="top" id="top"><div class="friends"></div></div>
+<div class="card">
+  <div class="box">
+    <h2>🕐 세계 시계</h2>
+    <div id="clocks"></div>
+  </div>
+  <div class="box">
+    <h2>💱 환율 계산</h2>
+    <div class="tabs" id="tabs"></div>
+    <label class="field"><input id="foreign" inputmode="decimal" value="100"><span class="unit" id="funit">EUR</span></label>
+    <div class="swap">⇅</div>
+    <label class="field"><input id="krw" inputmode="numeric"><span class="unit">원</span></label>
+    <div class="rate" id="rate">환율 불러오는 중…</div>
+  </div>
+</div>
+<script>
+// ✏️ 도시는 여기서 바꾸면 돼 (이름, 시간대)
+const CITIES = [
+  ["서울", "Asia/Seoul"],
+  ["헬싱키", "Europe/Helsinki"],
+  ["도쿄", "Asia/Tokyo"],
+  ["런던", "Europe/London"],
+];
+const CUR = [["EUR", "유로"], ["JPY", "엔"], ["GBP", "파운드"]];
+
+// 그림 파일(friends.png)이 있으면 위에 올림
+const pic = new Image(); pic.onload = () => document.getElementById("top").classList.add("has"); pic.src = "friends.png";
+
+// ---------- 세계 시계 ----------
+const offsetMin = (tz, d) => { const p = {}; for (const { type, value } of new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" }).formatToParts(d)) p[type] = +value; return (Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - d.getTime() + d.getSeconds() * 1000 + d.getMilliseconds()) / 60000; };
+function tick() {
+  const now = new Date(), home = offsetMin(CITIES[0][1], now);
+  document.getElementById("clocks").innerHTML = CITIES.map(([name, tz], i) => {
+    const time = new Intl.DateTimeFormat("ko-KR", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(now);
+    const day = new Intl.DateTimeFormat("ko-KR", { timeZone: tz, month: "numeric", day: "numeric", weekday: "short" }).format(now);
+    const diff = Math.round((offsetMin(tz, now) - home) / 60);
+    const sub = i === 0 ? day : day + " · " + (diff === 0 ? "같은 시간" : (diff > 0 ? "+" : "−") + Math.abs(diff) + "시간");
+    return `<div class="city ${i === 0 ? "home" : ""}"><span class="name">${name}</span><span class="time">${time}</span><span class="sub">${sub}</span></div>`;
+  }).join("");
+}
+tick(); setInterval(tick, 15000);
+
+// ---------- 환율 ----------
+let rates = null, cur = "EUR", src = "";   // rates[통화] = 1단위가 몇 원인지
+const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+const fmtN = (n, d = 0) => isFinite(n) ? n.toLocaleString("ko-KR", { maximumFractionDigits: d }) : "";
+const num = s => parseFloat(String(s).replace(/[^\d.]/g, ""));
+const tabs = document.getElementById("tabs"), fIn = document.getElementById("foreign"), kIn = document.getElementById("krw");
+function drawTabs() { tabs.innerHTML = CUR.map(([c, n]) => `<button type="button" class="tab ${c === cur ? "on" : ""}" data-c="${c}">${c === "EUR" ? "€" : c === "JPY" ? "¥" : "£"} ${n}</button>`).join(""); }
+tabs.onclick = e => { const b = e.target.closest(".tab"); if (!b) return; cur = b.dataset.c; fIn.value = cur === "JPY" ? "1000" : "100"; drawTabs(); fromForeign(); };
+function showRate() {
+  document.getElementById("funit").textContent = cur;
+  if (!rates) return;
+  const per = cur === "JPY" ? 100 : 1;
+  document.getElementById("rate").innerHTML = `${per} ${cur} = <b>${fmtN(rates[cur] * per, 2)}원</b><small>${src}</small>`;
+}
+function fromForeign() { showRate(); if (rates) kIn.value = fmtN(num(fIn.value) * rates[cur]); }
+function fromKrw() { showRate(); if (rates) fIn.value = fmtN(num(kIn.value) / rates[cur], cur === "JPY" ? 0 : 2); }
+fIn.oninput = fromForeign; kIn.oninput = fromKrw;
+
+async function loadRates() {
+  const want = CUR.map(c => c[0]);
+  const tries = [
+    async () => { const r = await fetch("https://api.frankfurter.app/latest?from=KRW&to=" + want.join(",")); if (!r.ok) throw 0; const j = await r.json(); return { date: j.date, per: Object.fromEntries(want.map(c => [c, 1 / j.rates[c]])) }; },
+    async () => { const r = await fetch("https://open.er-api.com/v6/latest/KRW"); if (!r.ok) throw 0; const j = await r.json(); return { date: (j.time_last_update_utc || "").slice(5, 16), per: Object.fromEntries(want.map(c => [c, 1 / j.rates[c]])) }; },
+  ];
+  for (const t of tries) { try { const d = await t(); if (want.every(c => d.per[c] > 0)) { store.set("fx-cache", d); return use(d, "기준일 " + d.date); } } catch (e) {} }
+  const old = store.get("fx-cache");
+  if (old) return use(old, "인터넷 연결이 안 돼서 지난번 환율(" + old.date + ")을 보여줘");
+  document.getElementById("rate").textContent = "환율을 불러오지 못했어. 잠시 뒤 새로고침해줘";
+}
+function use(d, note) { rates = d.per; src = note; fromForeign(); }
+drawTabs(); showRate(); loadRates(); setInterval(loadRates, 6 * 60 * 60 * 1000);
+</script>
+</body>
+</html>
